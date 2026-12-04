@@ -1,0 +1,37 @@
+# Project Recreation Prompt
+
+Act as a senior .NET developer. Create a complete, runnable chatbot web app with the requirements below. Implement the files and code, not just a plan. Keep the solution small, use clear error handling, and document how to run it.
+
+## Application
+
+- Use ASP.NET Core Minimal APIs on .NET 11.
+- Serve a responsive, accessible chat UI using static HTML, CSS, and vanilla JavaScript; do not require a frontend framework or API key.
+- Use a local Ollama server for chat generation. Configure the model as `qwen2.5:3b` and the default Ollama URL as `http://localhost:11434`; allow both to be overridden through .NET configuration.
+- Put the displayed chatbot name in `appsettings.json` under `Chatbot:Name`, with a reasonable default such as `Buddy`. Return it from a small configuration endpoint so the UI can use it in the page title, header, avatar, and greeting.
+- Add `Chatbot:ResponseMode` configuration with `Stream` as the default and `Once` as the supported alternative. Expose the selected mode to the UI and have it use the streaming or non-streaming endpoint accordingly; reject invalid mode values clearly.
+- Configure the maximum user message length with `Chatbot:MaxMessageLength` in `appsettings.json` (default `500`). Expose the effective value to the UI and enforce it consistently in the browser, regular chat endpoint, and streaming endpoint.
+- Add an accessible microphone button that records audio in the browser and transcribes it locally with `onnx-community/whisper-tiny.en` Q4 ONNX model revision `3a6d57ee9c665610614068e8592d8baee0188181` using Transformers.js and ONNX Runtime Web/WASM. Download the required files from that fixed revision during the build, verify their checksums, and serve them as same-origin static assets; disable remote model loading so speech transcription works offline at runtime. Never upload recorded audio or silently fall back to cloud speech recognition. Document the one-time build-time download and that offline chat generation separately requires a local Ollama server/model. Request microphone access only after a user action, release the microphone after recording, and put the transcript in the message field for review before sending.
+- Include a system prompt that identifies the assistant by its configured name and instructs it not to mention Ollama, Qwen, model names, providers, or its underlying technology.
+- Use `HttpClient` dependency injection to call Ollama's `/api/chat` endpoint. Propagate cancellation tokens and parse Ollama's newline-delimited JSON response safely.
+
+## HTTP behavior
+
+- `POST /chat` accepts JSON shaped as `{"message":"..."}` and returns JSON shaped as `{"reply":"..."}`.
+- `POST /chat/stream` accepts the same request and streams generated text to the browser as Server-Sent Events. Emit each text chunk as a JSON `token` in a `data:` event and flush it promptly. Send streaming errors as an `event: error` with a JSON error payload when the response has already started.
+- Validate that messages are non-empty and no longer than the configured maximum; return HTTP 400 for invalid input.
+- Return clear HTTP errors when Ollama is unavailable, times out, or returns malformed data. Do not silently substitute canned responses.
+- Use `textContent` when adding user or assistant messages to the page; do not interpret chat text as HTML.
+
+## Docker
+
+- Provide a multi-stage Dockerfile for the .NET app and a Docker Compose setup containing the app and Ollama.
+- Build the browser bundle in a Node/Vite stage and include it in the .NET app image.
+- Make Ollama check its persistent model volume at startup and pull `qwen2.5:3b` only when it is missing.
+- Keep Ollama available to the app on the Compose network, persist its model data in a named volume, and make the app wait until Ollama is healthy and the model is available.
+- Expose the web app on host port 8080. Document `docker compose up --build` and how to stop the stack.
+
+## Documentation and verification
+
+- Include a README with the architecture, local development instructions, Docker Compose instructions, configuration options, build-time Whisper download and first-start Ollama download behavior, and offline deployment requirements.
+- Generate and maintain a CycloneDX SBOM covering the .NET framework, npm dependency tree, container images, both AI models, and the bundled Whisper files with their pinned revision, byte sizes, and SHA-256 hashes.
+- Build the .NET project and run relevant checks. Verify the streaming contract and error handling where practical, using a mock Ollama endpoint if a real model download is not appropriate.

@@ -1,0 +1,16 @@
+{
+  "name": "project-one-chatbot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "download-model": "node scripts/download-model.mjs",
+    "build": "npm run download-model && vite build"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "4.3.2"
+  },
+  "devDependencies": {
+    "vite": "8.4.1"
+  }
+}

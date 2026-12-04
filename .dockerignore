@@ -1,0 +1,8 @@
+bin/
+obj/
+.git/
+.vs/
+.vscode/
+node_modules/
+wwwroot/dist/
+wwwroot/models/

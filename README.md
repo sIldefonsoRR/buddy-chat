@@ -1,0 +1,71 @@
+# Chatbot
+
+A small ASP.NET Core web chatbot backed by a local Ollama model. It does not require an API key or an external AI service.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    User[User] <--> Page["Chat UI<br/>wwwroot/index.html + app.js"]
+    Page -->|POST /chat or /chat/stream| Api["ASP.NET Core endpoint<br/>Program.cs"]
+    Page -->|GET /chatbot-info| Api
+    Config["appsettings.json"] --> Api
+    Api -->|"stream tokens"| Bot["ChatbotService"]
+    Bot -->|"Ollama /api/chat<br/>stream: true"| Model["Ollama<br/>qwen2.5:3b"]
+    Model -->|Token stream| Bot
+    Bot -->|Server-sent events| Page
+    Page -->|Microphone audio<br/>on device| Whisper["Browser-local Whisper<br/>Transformers.js + ONNX Runtime"]
+    Whisper -->|Transcript| Page
+    Build["npm run build<br/>Node + Vite"] -->|Downloads pinned Q4 model| Assets["wwwroot/models/"]
+    Assets -. bundled and served locally .-> Whisper
+```
+
+## Run locally
+
+Requires the .NET 11 SDK, Node.js 22+, and npm.
+
+```sh
+npm ci
+npm run build
+dotnet run
+```
+
+Open the local address printed by `dotnet run`. The chat page streams replies as they are generated. The `POST /chat` endpoint remains available for non-streaming JSON replies.
+
+Set the chatbot's displayed name in the `Chatbot:Name` setting in `appsettings.json`.
+Choose how replies appear with `Chatbot:ResponseMode`: `Stream` (default) writes the response progressively, while `Once` displays it after generation completes. Set `Chatbot:MaxMessageLength` to configure the maximum user message length (default `500`). These settings can also be supplied as environment variables, for example `Chatbot__ResponseMode=Once` or `Chatbot__MaxMessageLength=1000`.
+The microphone button records audio in the browser and transcribes it locally with the English `whisper-tiny.en` model using Transformers.js and ONNX Runtime Web. `npm run build` downloads the Q4 model from pinned revision `3a6d57ee9c665610614068e8592d8baee0188181` and its tokenizer/configuration files from Hugging Face, verifies their hashes, and places them in `wwwroot/models/` (98,425,356 bytes, about 94 MiB). Docker builds include these files automatically. At runtime, transcription uses only the bundled same-origin files; remote model loading is disabled and audio is never uploaded. Build the image or run `npm run build` before `dotnet publish`, then transfer the output to deploy speech transcription without internet access. This offline guarantee applies to speech: chat generation still requires Ollama and its `qwen2.5:3b` model to be available locally. Microphone permission and a browser with Web Audio and AudioWorklet support are required. The transcript is placed in the message field for review before sending.
+
+## Run with Docker Compose
+
+Start both the chatbot and Ollama:
+```sh
+docker compose up --build
+```
+
+Open <http://localhost:8080>. On startup, Ollama checks its persistent data volume and downloads `qwen2.5:3b` if it is missing. The chatbot starts after the model is available. The first startup may take a while while the model downloads. For a fully disconnected deployment, preload the Ollama model in its volume as well as building and transferring the chatbot image.
+
+Stop the services with `Ctrl+C`; run `docker compose down` to stop and remove the containers. The `ollama_data` volume preserves the model between runs.
+
+## Run locally with Ollama
+
+A local Ollama server with `qwen2.5:3b` is required:
+
+In one terminal, start Ollama:
+
+```sh
+ollama serve
+```
+
+In another terminal, pull the model and run the app:
+
+```sh
+ollama pull qwen2.5:3b
+dotnet run
+```
+
+By default, the app connects to Ollama at `http://localhost:11434`. Override the address or model using `Ollama__BaseUrl` and `Ollama__Model` environment variables. The configured message limit is shared by the chat endpoints and browser input.
+
+## Software bill of materials
+
+The project dependency inventory is in [sbom.cdx.json](./sbom.cdx.json) in CycloneDX 1.6 JSON format. It includes the .NET framework, browser bundle dependencies, declared container images, and both language models. The image tags are not pinned to digests, so regenerate the SBOM from the built images for a release-specific inventory.

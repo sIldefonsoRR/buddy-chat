@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>Chatbot</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/dist/app.js" type="module"></script>
+</head>
+<body>
+  <main class="chat-shell">
+    <header class="chat-header">
+      <div class="avatar" aria-hidden="true">C</div>
+      <div>
+        <h1>Chatbot</h1>
+        <p><span class="status-dot"></span> Ready to chat</p>
+      </div>
+    </header>
+
+    <section id="messages" class="messages" aria-label="Conversation" aria-live="polite">
+      <article class="message bot-message">
+        <p>Hi! How can I help?</p>
+      </article>
+    </section>
+
+    <form id="chat-form" class="chat-form">
+      <label class="sr-only" for="message-input">Your message</label>
+      <input id="message-input" name="message" type="text"
+             placeholder="Write a message..." autocomplete="off" required>
+      <button id="voice-button" class="voice-button" type="button" aria-label="Start voice input"
+              aria-pressed="false" title="Start voice input">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="2" width="6" height="12" rx="3"></rect>
+          <path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"></path>
+        </svg>
+      </button>
+      <button id="send-button" type="submit" aria-label="Send message">
+        <span aria-hidden="true">Send</span>
+      </button>
+    </form>
+    <p id="status" class="status" role="status"></p>
+  </main>
+</body>
+</html>

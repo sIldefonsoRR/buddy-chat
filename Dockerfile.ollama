@@ -1,0 +1,5 @@
+FROM ollama/ollama:latest
+
+ENV OLLAMA_MODEL=qwen2.5:3b
+COPY ollama-entrypoint.sh /usr/local/bin/ollama-entrypoint.sh
+ENTRYPOINT ["/bin/sh", "/usr/local/bin/ollama-entrypoint.sh"]
