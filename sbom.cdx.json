@@ -4,13 +4,13 @@
   "serialNumber": "urn:uuid:61c4a05a-6b72-461f-ba5e-6352c1d06bac",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-07T09:57:21Z",
+    "timestamp": "2026-12-07T11:07:06Z",
     "component": {
       "type": "application",
       "bom-ref": "chatbot",
       "name": "Project One Chatbot",
       "version": "1.0.0",
-      "description": "ASP.NET Core chatbot with streamed Ollama replies and optional offline browser Whisper transcription, disabled by default."
+      "description": "ASP.NET Core chatbot with streamed Ollama replies, sanitized Markdown formatting, and optional offline browser Whisper transcription."
     }
   },
   "components": [
@@ -3530,6 +3530,58 @@
           "value": "9020667"
         }
       ]
+    },
+    {
+      "bom-ref": "dompurify@3.5.1",
+      "type": "library",
+      "name": "dompurify",
+      "version": "3.5.1",
+      "scope": "required",
+      "purl": "pkg:npm/dompurify@3.5.1",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/dompurify/-/dompurify-3.5.1.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "f5f45333440985a483cd1db2e189b9f405b7277c2f348b10ac54260e2942b04c4403f0da92cdade545e1ef9b44dfc3c1eeff12dbfdfe24fd544fcf59a3d62f12"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "MPL-2.0 OR Apache-2.0"
+        }
+      ]
+    },
+    {
+      "bom-ref": "marked@18.4.0",
+      "type": "library",
+      "name": "marked",
+      "version": "18.4.0",
+      "scope": "required",
+      "purl": "pkg:npm/marked@18.4.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/marked/-/marked-18.4.0.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "7af6efa1a8813c53b6964da44a421baf08cf32e5ff1e32b279f3dd65bb7071cb09598f75c652c5fd2cc1e6146c00ec12b73b66282d3d8be206b1471360cb7ffc"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
     }
   ],
   "dependencies": [
@@ -3542,6 +3594,8 @@
         "node-builder-image",
         "whisper-model",
         "@huggingface/transformers@4.3.2",
+        "dompurify@3.5.1",
+        "marked@18.4.0",
         "vite@8.4.1"
       ]
     },
@@ -4205,6 +4259,14 @@
     },
     {
       "ref": "whisper-file-encoder-q4"
+    },
+    {
+      "ref": "dompurify@3.5.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "marked@18.4.0",
+      "dependsOn": []
     }
   ]
 }

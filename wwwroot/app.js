@@ -1,3 +1,6 @@
+import DOMPurify from "dompurify";
+import { marked } from "marked";
+
 const transcriptionModel = "onnx-community/whisper-tiny.en";
 const form = document.querySelector("#chat-form");
 const input = document.querySelector("#message-input");
@@ -19,14 +22,27 @@ let isRecording = false;
 let recordingTimeout = null;
 let voiceInputBeforeRecording = "";
 
+function renderMarkdown(container, markdown) {
+  const html = marked.parse(markdown, { gfm: true, breaks: true });
+  container.innerHTML = DOMPurify.sanitize(html, {
+    FORBID_TAGS: ["img", "iframe", "audio", "video"]
+  });
+}
+
 function addMessage(text, className) {
   const article = document.createElement("article");
   article.className = `message ${className}`;
-  const paragraph = document.createElement("p");
-  paragraph.textContent = text;
-  article.append(paragraph);
+  const content = document.createElement("div");
+  content.className = "message-content";
+  if (className === "bot-message") {
+    renderMarkdown(content, text);
+  } else {
+    content.textContent = text;
+  }
+  article.append(content);
   messages.append(article);
   messages.scrollTop = messages.scrollHeight;
+  return content;
 }
 
 async function loadChatbotInfo() {
@@ -56,10 +72,11 @@ async function loadChatbotInfo() {
   }
 }
 
-async function readStream(response, paragraph) {
+async function readStream(response, content) {
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
+  let markdown = "";
 
   async function processFrame(frame) {
     let eventName = "message";
@@ -72,7 +89,8 @@ async function readStream(response, paragraph) {
 
     const payload = JSON.parse(data.join("\n"));
     if (eventName === "error") throw new Error(payload.error || "The reply stream failed.");
-    paragraph.textContent += payload.token || "";
+    markdown += payload.token || "";
+    content.textContent = markdown;
     messages.scrollTop = messages.scrollHeight;
     await new Promise((resolve) => requestAnimationFrame(resolve));
   }
@@ -89,6 +107,7 @@ async function readStream(response, paragraph) {
   }
 
   if (buffer.trim()) await processFrame(buffer);
+  renderMarkdown(content, markdown);
 }
 
 function getTranscriber() {
@@ -314,12 +333,8 @@ form.addEventListener("submit", async (event) => {
       return;
     }
 
-    const article = document.createElement("article");
-    article.className = "message bot-message";
-    const paragraph = document.createElement("p");
-    article.append(paragraph);
-    messages.append(article);
-    await readStream(response, paragraph);
+    const content = addMessage("", "bot-message");
+    await readStream(response, content);
   } catch (error) {
     status.textContent = error.message || "Could not reach the chatbot. Please try again.";
   } finally {

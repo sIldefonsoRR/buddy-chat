@@ -105,6 +105,43 @@ body {
   border-bottom-right-radius: 5px;
 }
 
+.message-content > :first-child {
+  margin-top: 0;
+}
+
+.message-content > :last-child {
+  margin-bottom: 0;
+}
+
+.message-content ul,
+.message-content ol {
+  padding-left: 1.4em;
+}
+
+.message-content :not(pre) > code {
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: #e2e8f0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9em;
+}
+
+.message-content pre {
+  max-width: 100%;
+  margin: 0.8em 0;
+  padding: 12px;
+  overflow-x: auto;
+  border-radius: 8px;
+  background: #1b2431;
+  color: #e4ebf5;
+  font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: pre;
+}
+
+.message-content pre code {
+  font: inherit;
+}
+
 .chat-form {
   display: flex;
   gap: 10px;

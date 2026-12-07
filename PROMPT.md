@@ -20,7 +20,7 @@ Act as a senior .NET developer. Create a complete, runnable chatbot web app with
 - `POST /chat/stream` accepts the same request and streams generated text to the browser as Server-Sent Events. Emit each text chunk as a JSON `token` in a `data:` event and flush it promptly. Send streaming errors as an `event: error` with a JSON error payload when the response has already started.
 - Validate that messages are non-empty and no longer than the configured maximum; return HTTP 400 for invalid input.
 - Return clear HTTP errors when Ollama is unavailable, times out, or returns malformed data. Do not silently substitute canned responses.
-- Use `textContent` when adding user or assistant messages to the page; do not interpret chat text as HTML.
+- Render user messages as plain text with `textContent`. Render assistant Markdown, including fenced code blocks, with Marked and sanitize the generated HTML with DOMPurify; block remote images and embeds. During streaming, show plain text and apply Markdown formatting after the reply completes.
 
 ## Docker
 

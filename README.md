@@ -30,7 +30,7 @@ npm run build
 dotnet run
 ```
 
-Open the local address printed by `dotnet run`. The chat page streams replies as they are generated. The `POST /chat` endpoint remains available for non-streaming JSON replies.
+Open the local address printed by `dotnet run`. The chat page streams replies as they are generated and renders the assistant's Markdown, including fenced code blocks, after each reply completes. It uses Marked to parse Markdown and DOMPurify to sanitize the generated HTML; remote images and embedded media are blocked. User messages are displayed as plain text. The `POST /chat` endpoint remains available for non-streaming JSON replies.
 
 Set the chatbot's displayed name in the `Chatbot:Name` setting in `appsettings.json`.
 Choose how replies appear with `Chatbot:ResponseMode`: `Stream` (default) writes the response progressively, while `Once` displays it after generation completes. Set `Chatbot:MaxMessageLength` to configure the maximum user message length (default `500`), and `Chatbot:SpeechRecognitionEnabled` to enable browser speech input (default `false`, so the microphone button is hidden). These settings can also be supplied as environment variables, for example `Chatbot__ResponseMode=Once`, `Chatbot__MaxMessageLength=1000`, or `Chatbot__SpeechRecognitionEnabled=true`.
