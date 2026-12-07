@@ -1,38 +1,107 @@
-using System.Runtime.CompilerServices;
+using System.Net;
 using System.Net.Http.Json;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
+using Microsoft.Extensions.Options;
 
 namespace BuddyChat.Chatbot;
 
-public sealed class ChatbotService(HttpClient httpClient, IConfiguration configuration)
+/// <summary>
+/// Calls Ollama's <c>/api/chat</c> endpoint. Every failure surfaces as an <see cref="OllamaException"/>
+/// subtype with a user-safe message; upstream error details are logged, not returned.
+/// </summary>
+public sealed class ChatbotService(
+    HttpClient httpClient,
+    IOptions<OllamaOptions> ollamaOptions,
+    IOptions<ChatbotOptions> chatbotOptions,
+    ILogger<ChatbotService> logger)
 {
-    private readonly string _model = configuration["Ollama:Model"] ?? "qwen2.5:3b";
-    private readonly string _name = string.IsNullOrWhiteSpace(configuration["Chatbot:Name"])
-        ? "Chatbot"
-        : configuration["Chatbot:Name"]!.Trim();
+    private const string UnavailableMessage =
+        "Ollama is unavailable. Check that the Ollama service is running and the model has loaded.";
+    private const string TimeoutMessage = "Ollama did not respond in time. Please try again.";
+    private const string InvalidResponseMessage = "Ollama returned an invalid response. Please try again.";
+    private const string EmptyReplyMessage = "Ollama returned an empty reply. Please try again.";
+
+    private readonly string _model = ollamaOptions.Value.Model;
+    private readonly string _name = chatbotOptions.Value.Name.Trim();
 
     public async Task<string> GetReplyAsync(string message, CancellationToken cancellationToken)
     {
-        var reply = new StringBuilder();
-        await foreach (var token in StreamReplyAsync(message, cancellationToken))
+        using var request = CreateRequest(message, stream: false);
+        using var response = await SendAsync(request, cancellationToken);
+        await using var body = await GuardAsync(() => response.Content.ReadAsStreamAsync(cancellationToken), cancellationToken);
+
+        JsonDocument document;
+        try
         {
-            reply.Append(token);
+            document = await GuardAsync(
+                () => JsonDocument.ParseAsync(body, cancellationToken: cancellationToken),
+                cancellationToken);
+        }
+        catch (JsonException exception)
+        {
+            throw new OllamaProtocolException(InvalidResponseMessage, exception);
         }
 
-        if (reply.Length == 0)
+        using (document)
         {
-            throw new InvalidOperationException("Ollama returned an empty chat response.");
-        }
+            var (content, done) = ReadChunk(document.RootElement);
+            if (!done)
+            {
+                throw new OllamaProtocolException(InvalidResponseMessage);
+            }
 
-        return reply.ToString();
+            return content.Length > 0 ? content : throw new OllamaProtocolException(EmptyReplyMessage);
+        }
     }
 
     public async IAsyncEnumerable<string> StreamReplyAsync(
         string message,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/chat")
+        using var request = CreateRequest(message, stream: true);
+        using var response = await SendAsync(request, cancellationToken);
+        await using var body = await GuardAsync(() => response.Content.ReadAsStreamAsync(cancellationToken), cancellationToken);
+        using var reader = new StreamReader(body, Encoding.UTF8);
+
+        var receivedDone = false;
+        var receivedContent = false;
+        while (await GuardAsync(async () => await reader.ReadLineAsync(cancellationToken), cancellationToken) is { } line)
+        {
+            if (string.IsNullOrWhiteSpace(line))
+            {
+                continue;
+            }
+
+            var (content, done) = ParseLine(line);
+            if (content.Length > 0)
+            {
+                receivedContent = true;
+                yield return content;
+            }
+
+            if (done)
+            {
+                receivedDone = true;
+                break;
+            }
+        }
+
+        if (!receivedDone)
+        {
+            logger.LogWarning("Ollama ended the chat stream before its completion marker.");
+            throw new OllamaUnavailableException(UnavailableMessage);
+        }
+
+        if (!receivedContent)
+        {
+            throw new OllamaProtocolException(EmptyReplyMessage);
+        }
+    }
+
+    private HttpRequestMessage CreateRequest(string message, bool stream) =>
+        new(HttpMethod.Post, "api/chat")
         {
             Content = JsonContent.Create(
                 new OllamaChatRequest(
@@ -43,38 +112,98 @@ public sealed class ChatbotService(HttpClient httpClient, IConfiguration configu
                             $"You are {_name}, a helpful conversational assistant. Never mention Ollama, Qwen, model names, model providers, or your underlying technology. If asked who you are, say you are {_name}."),
                         new OllamaMessage("user", message)
                     ],
-                    Stream: true))
+                    stream))
         };
 
-        using var response = await httpClient.SendAsync(
-            request,
-            HttpCompletionOption.ResponseHeadersRead,
+    private async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        var response = await GuardAsync(
+            () => httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken),
             cancellationToken);
-        response.EnsureSuccessStatusCode();
-
-        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
-        using var reader = new StreamReader(stream);
-
-        while (await reader.ReadLineAsync(cancellationToken) is { } line)
+        if (response.IsSuccessStatusCode)
         {
-            if (string.IsNullOrWhiteSpace(line))
-            {
-                continue;
-            }
+            return response;
+        }
 
-            var chunk = JsonSerializer.Deserialize<OllamaChatResponse>(line, JsonSerializerOptions.Web)
-                ?? throw new JsonException("Ollama returned an empty streaming response.");
+        using (response)
+        {
+            var detail = await GuardAsync(() => response.Content.ReadAsStringAsync(cancellationToken), cancellationToken);
+            logger.LogWarning(
+                "Ollama returned HTTP {StatusCode} for model {Model}: {Detail}",
+                (int)response.StatusCode,
+                _model,
+                Truncate(detail));
 
-            if (!string.IsNullOrEmpty(chunk.Message?.Content))
-            {
-                yield return chunk.Message.Content;
-            }
+            throw new OllamaProtocolException(response.StatusCode == HttpStatusCode.NotFound
+                ? "Ollama could not find the configured model. Check that it has been pulled."
+                : $"Ollama returned HTTP {(int)response.StatusCode}. Please try again.");
         }
     }
+
+    private (string Content, bool Done) ParseLine(string line)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(line);
+            return ReadChunk(document.RootElement);
+        }
+        catch (JsonException exception)
+        {
+            throw new OllamaProtocolException(InvalidResponseMessage, exception);
+        }
+    }
+
+    /// <summary>Reads one Ollama chat chunk: <c>{"message":{"content":"..."},"done":bool}</c> or <c>{"error":"..."}</c>.</summary>
+    private (string Content, bool Done) ReadChunk(JsonElement root)
+    {
+        if (root.ValueKind != JsonValueKind.Object)
+        {
+            throw new OllamaProtocolException(InvalidResponseMessage);
+        }
+
+        if (root.TryGetProperty("error", out var error))
+        {
+            logger.LogWarning("Ollama reported an error for model {Model}: {Error}", _model, Truncate(error.ToString()));
+            throw new OllamaProtocolException("Ollama reported an error while generating the reply. Please try again.");
+        }
+
+        if (!root.TryGetProperty("message", out var messageElement)
+            || messageElement.ValueKind != JsonValueKind.Object
+            || !messageElement.TryGetProperty("content", out var contentElement)
+            || contentElement.ValueKind != JsonValueKind.String
+            || !root.TryGetProperty("done", out var doneElement)
+            || doneElement.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+        {
+            throw new OllamaProtocolException(InvalidResponseMessage);
+        }
+
+        return (contentElement.GetString() ?? string.Empty, doneElement.GetBoolean());
+    }
+
+    /// <summary>Maps transport failures to <see cref="OllamaException"/>s; caller cancellation passes through.</summary>
+    private static async Task<T> GuardAsync<T>(Func<Task<T>> operation, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await operation();
+        }
+        catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new OllamaTimeoutException(TimeoutMessage, exception);
+        }
+        catch (HttpRequestException exception)
+        {
+            throw new OllamaUnavailableException(UnavailableMessage, exception);
+        }
+        catch (IOException exception)
+        {
+            throw new OllamaUnavailableException(UnavailableMessage, exception);
+        }
+    }
+
+    private static string Truncate(string value) => value.Length <= 500 ? value : value[..500] + "…";
 }
 
 public record OllamaChatRequest(string Model, IReadOnlyList<OllamaMessage> Messages, bool Stream);
 
 public record OllamaMessage(string Role, string Content);
-
-public record OllamaChatResponse(OllamaMessage? Message);

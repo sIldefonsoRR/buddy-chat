@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "download-model": "node scripts/download-model.mjs",
-    "build": "npm run download-model && vite build"
+    "copy-onnx-wasm": "node scripts/copy-onnx-wasm.mjs",
+    "sbom": "node scripts/generate-sbom.mjs",
+    "build": "npm run download-model && npm run copy-onnx-wasm && vite build && npm run sbom"
   },
   "dependencies": {
     "@huggingface/transformers": "4.3.2",

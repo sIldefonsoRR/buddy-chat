@@ -4,11 +4,12 @@ import { mkdir, rename, stat, unlink } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
+import { pathToFileURL } from "node:url";
 
-const modelId = "onnx-community/whisper-tiny.en";
-const revision = "3a6d57ee9c665610614068e8592d8baee0188181";
-const modelDirectory = resolve("wwwroot/models", modelId);
-const files = [
+export const modelId = "onnx-community/whisper-tiny.en";
+export const revision = "3a6d57ee9c665610614068e8592d8baee0188181";
+export const modelDirectory = resolve("wwwroot/models", modelId);
+export const files = [
   { path: "config.json", size: 2197, algorithm: "git-sha1", digest: "909d31b7c4123f177a3cb4c536a115d8ed758d4e" },
   { path: "generation_config.json", size: 1646, algorithm: "git-sha1", digest: "c4a4cdec79d2ecbce5b0c7d0cdefd8fec293da1f" },
   { path: "preprocessor_config.json", size: 339, algorithm: "git-sha1", digest: "91876762a536a746d268353c5cba57286e76b058" },
@@ -72,5 +73,7 @@ async function downloadFile(file) {
   }
 }
 
-await Promise.all(files.map(downloadFile));
-console.log(`Whisper model ${modelId} is ready for offline use.`);
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  await Promise.all(files.map(downloadFile));
+  console.log(`Whisper model ${modelId} is ready for offline use.`);
+}

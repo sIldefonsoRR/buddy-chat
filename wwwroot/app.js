@@ -110,6 +110,7 @@ async function readStream(response, content) {
   const decoder = new TextDecoder();
   let buffer = "";
   let markdown = "";
+  let completed = false;
 
   async function processFrame(frame) {
     let eventName = "message";
@@ -122,6 +123,10 @@ async function readStream(response, content) {
 
     const payload = JSON.parse(data.join("\n"));
     if (eventName === "error") throw new Error(payload.error || "The reply stream failed.");
+    if (eventName === "done") {
+      completed = true;
+      return;
+    }
     markdown += payload.token || "";
     content.textContent = markdown;
     messages.scrollTop = messages.scrollHeight;
@@ -141,6 +146,18 @@ async function readStream(response, content) {
 
   if (buffer.trim()) await processFrame(buffer);
   renderMarkdown(content, markdown);
+  if (!completed) throw new Error("The reply was cut off before it finished. Please try again.");
+}
+
+// Transformers.js points ONNX Runtime at a CDN by default. Keep the file variant it picked
+// (asyncify, or plain on older Safari) but load it from the copy that the build places in /wasm/.
+function useBundledOnnxRuntime(env) {
+  const wasm = env.backends.onnx.wasm;
+  const paths = wasm.wasmPaths;
+  const local = (url) => `/wasm/${String(url).split("/").pop()}`;
+  wasm.wasmPaths = paths && typeof paths === "object"
+    ? { mjs: local(paths.mjs), wasm: local(paths.wasm) }
+    : "/wasm/";
 }
 
 function getTranscriber() {
@@ -151,6 +168,7 @@ function getTranscriber() {
       env.allowLocalModels = true;
       env.allowRemoteModels = false;
       env.localModelPath = "/models/";
+      useBundledOnnxRuntime(env);
       return pipeline("automatic-speech-recognition", transcriptionModel, {
         dtype: "q4",
         revision: "3a6d57ee9c665610614068e8592d8baee0188181",

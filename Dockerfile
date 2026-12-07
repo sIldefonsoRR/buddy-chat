@@ -18,6 +18,7 @@ RUN dotnet restore "Chatbot.csproj"
 COPY . .
 COPY --from=web-build /src/wwwroot/dist ./wwwroot/dist
 COPY --from=web-build /src/wwwroot/models ./wwwroot/models
+COPY --from=web-build /src/wwwroot/wasm ./wwwroot/wasm
 RUN dotnet publish "Chatbot.csproj" -c Release -o /app/publish /p:UseAppHost=false
 
 FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS runtime

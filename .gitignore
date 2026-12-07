@@ -3,4 +3,5 @@ obj/
 node_modules/
 wwwroot/dist/
 wwwroot/models/
+wwwroot/wasm/
 users.json

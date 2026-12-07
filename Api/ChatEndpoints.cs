@@ -1,6 +1,7 @@
 using System.Text.Json;
 using BuddyChat.Api.Models;
 using BuddyChat.Chatbot;
+using Microsoft.Extensions.Options;
 
 namespace BuddyChat.Api;
 
@@ -8,28 +9,26 @@ public static class ChatEndpoints
 {
     public static WebApplication MapChatEndpoints(this WebApplication app)
     {
-        app.MapGet("/chatbot-info", (ChatbotApiOptions options) =>
-                Results.Ok(new ChatbotInfo(
-                    options.Name,
-                    options.ResponseMode,
+        app.MapGet("/chatbot-info", (IOptions<ChatbotOptions> configured) =>
+            {
+                var options = configured.Value;
+                return Results.Ok(new ChatbotInfo(
+                    options.Name.Trim(),
+                    options.IsStreaming ? "stream" : "once",
                     options.MaxMessageLength,
-                    options.SpeechRecognitionEnabled)))
+                    options.SpeechRecognitionEnabled));
+            })
             .RequireAuthorization();
 
         app.MapPost("/chat", async (
             ChatRequest request,
             ChatbotService chatbot,
-            ChatbotApiOptions options,
+            IOptions<ChatbotOptions> options,
             CancellationToken cancellationToken) =>
         {
-            if (string.IsNullOrWhiteSpace(request.Message))
+            if (ValidateMessage(request.Message, options.Value.MaxMessageLength) is { } validationError)
             {
-                return Results.BadRequest(new { error = "Please enter a message." });
-            }
-
-            if (request.Message.Length > options.MaxMessageLength)
-            {
-                return Results.BadRequest(new { error = $"Messages must be {options.MaxMessageLength} characters or fewer." });
+                return Results.BadRequest(new { error = validationError });
             }
 
             try
@@ -37,41 +36,22 @@ public static class ChatEndpoints
                 var reply = await chatbot.GetReplyAsync(request.Message, cancellationToken);
                 return Results.Ok(new ChatResponse(reply));
             }
-            catch (HttpRequestException)
+            catch (OllamaException exception)
             {
-                return Results.Json(
-                    new { error = "Ollama is unavailable. Check that the Ollama service is running and the model has loaded." },
-                    statusCode: StatusCodes.Status503ServiceUnavailable);
-            }
-            catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
-            {
-                return Results.Json(
-                    new { error = "Ollama did not respond in time. Please try again." },
-                    statusCode: StatusCodes.Status503ServiceUnavailable);
-            }
-            catch (JsonException)
-            {
-                return Results.Json(
-                    new { error = "Ollama returned an invalid response. Please try again." },
-                    statusCode: StatusCodes.Status502BadGateway);
+                return Results.Json(new { error = exception.Message }, statusCode: GetStatusCode(exception));
             }
         }).RequireAuthorization();
 
         app.MapPost("/chat/stream", async (
             ChatRequest request,
             ChatbotService chatbot,
-            ChatbotApiOptions options,
+            IOptions<ChatbotOptions> options,
             HttpResponse response,
             CancellationToken cancellationToken) =>
         {
-            if (string.IsNullOrWhiteSpace(request.Message))
+            if (ValidateMessage(request.Message, options.Value.MaxMessageLength) is { } validationError)
             {
-                return Results.BadRequest(new { error = "Please enter a message." });
-            }
-
-            if (request.Message.Length > options.MaxMessageLength)
-            {
-                return Results.BadRequest(new { error = $"Messages must be {options.MaxMessageLength} characters or fewer." });
+                return Results.BadRequest(new { error = validationError });
             }
 
             response.ContentType = "text/event-stream";
@@ -87,51 +67,43 @@ public static class ChatEndpoints
                     await response.Body.FlushAsync(cancellationToken);
                 }
 
+                await response.WriteAsync("event: done\ndata: {}\n\n", cancellationToken);
+                await response.Body.FlushAsync(cancellationToken);
                 return Results.Empty;
             }
-            catch (HttpRequestException)
+            catch (OllamaException exception)
             {
-                return await WriteStreamErrorAsync(
-                    response,
-                    "Ollama is unavailable. Check that the Ollama service is running and the model has loaded.",
-                    StatusCodes.Status503ServiceUnavailable,
-                    cancellationToken);
-            }
-            catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
-            {
-                return await WriteStreamErrorAsync(
-                    response,
-                    "Ollama did not respond in time. Please try again.",
-                    StatusCodes.Status503ServiceUnavailable,
-                    cancellationToken);
-            }
-            catch (JsonException)
-            {
-                return await WriteStreamErrorAsync(
-                    response,
-                    "Ollama returned an invalid response. Please try again.",
-                    StatusCodes.Status502BadGateway,
-                    cancellationToken);
+                if (!response.HasStarted)
+                {
+                    return Results.Json(new { error = exception.Message }, statusCode: GetStatusCode(exception));
+                }
+
+                var data = JsonSerializer.Serialize(new { error = exception.Message });
+                await response.WriteAsync($"event: error\ndata: {data}\n\n", cancellationToken);
+                await response.Body.FlushAsync(cancellationToken);
+                return Results.Empty;
             }
         }).RequireAuthorization();
 
         return app;
     }
 
-    private static async Task<IResult> WriteStreamErrorAsync(
-        HttpResponse response,
-        string message,
-        int statusCode,
-        CancellationToken cancellationToken)
+    private static string? ValidateMessage(string? message, int maxMessageLength)
     {
-        if (!response.HasStarted)
+        if (string.IsNullOrWhiteSpace(message))
         {
-            return Results.Json(new { error = message }, statusCode: statusCode);
+            return "Please enter a message.";
         }
 
-        var data = JsonSerializer.Serialize(new { error = message });
-        await response.WriteAsync($"event: error\ndata: {data}\n\n", cancellationToken);
-        await response.Body.FlushAsync(cancellationToken);
-        return Results.Empty;
+        return message.Length > maxMessageLength
+            ? $"Messages must be {maxMessageLength} characters or fewer."
+            : null;
     }
+
+    private static int GetStatusCode(OllamaException exception) => exception switch
+    {
+        OllamaTimeoutException => StatusCodes.Status504GatewayTimeout,
+        OllamaUnavailableException => StatusCodes.Status503ServiceUnavailable,
+        _ => StatusCodes.Status502BadGateway
+    };
 }

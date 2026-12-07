@@ -1,10 +1,16 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:61c4a05a-6b72-461f-ba5e-6352c1d06bac",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-07T11:07:06Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "scripts/generate-sbom.mjs"
+        }
+      ]
+    },
     "component": {
       "type": "application",
       "bom-ref": "chatbot",
@@ -14,6 +20,13 @@
     }
   },
   "components": [
+    {
+      "type": "container",
+      "bom-ref": "node-builder-image",
+      "name": "node",
+      "version": "22-bookworm-slim",
+      "description": "Build-stage image used to bundle the browser application."
+    },
     {
       "type": "container",
       "bom-ref": "dotnet-sdk-image",
@@ -29,13 +42,6 @@
       "description": "Runtime image declared in Dockerfile."
     },
     {
-      "type": "framework",
-      "bom-ref": "aspnetcore-framework",
-      "name": "Microsoft.AspNetCore.App",
-      "version": "11.0.0",
-      "description": "Shared framework used by the net11.0 web application; no NuGet package references are declared."
-    },
-    {
       "type": "container",
       "bom-ref": "ollama-container",
       "name": "ollama/ollama",
@@ -43,11 +49,316 @@
       "description": "Ollama image declared in Dockerfile.ollama. The floating latest tag is not pinned to an image digest."
     },
     {
+      "type": "framework",
+      "bom-ref": "aspnetcore-framework",
+      "name": "Microsoft.AspNetCore.App",
+      "version": "11.0.0",
+      "description": "Shared framework used by the net11.0 web application; no NuGet package references are declared."
+    },
+    {
       "type": "machine-learning-model",
       "bom-ref": "qwen-model",
       "name": "qwen2.5",
       "version": "3b",
-      "description": "Model tag qwen2.5:3b, downloaded by the Ollama container on startup when absent."
+      "description": "Model tag qwen2.5:3b, downloaded by the Ollama container on startup when absent.",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://ollama.com/library/qwen2.5"
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "bom-ref": "whisper-model",
+      "name": "onnx-community/whisper-tiny.en",
+      "version": "3a6d57ee9c665610614068e8592d8baee0188181",
+      "description": "English Whisper tiny ONNX model, Q4 quantized and bundled for optional offline browser transcription; disabled by default.",
+      "properties": [
+        {
+          "name": "feature.configKey",
+          "value": "Chatbot:SpeechRecognitionEnabled"
+        },
+        {
+          "name": "feature.defaultEnabled",
+          "value": "false"
+        },
+        {
+          "name": "model.runtime",
+          "value": "Transformers.js 4.3.2 with ONNX Runtime Web 1.31.0-dev.20260914-8d85527a0"
+        },
+        {
+          "name": "model.runtimeNetworkPolicy",
+          "value": "Remote model loading disabled; ONNX Runtime files served from /wasm/"
+        },
+        {
+          "name": "model.assetCount",
+          "value": "7"
+        },
+        {
+          "name": "model.assetTotalBytes",
+          "value": "98425356"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://huggingface.co/onnx-community/whisper-tiny.en/tree/3a6d57ee9c665610614068e8592d8baee0188181"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "whisper-file-config-json",
+      "name": "config.json",
+      "version": "3a6d57ee9c665610614068e8592d8baee0188181",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "251ea843b5901a99efa58c0b99b8052c6019aa3e7d2baf46693a1128ff606233"
+        }
+      ],
+      "properties": [
+        {
+          "name": "file.path",
+          "value": "wwwroot/models/onnx-community/whisper-tiny.en/config.json"
+        },
+        {
+          "name": "file.sizeBytes",
+          "value": "2197"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "whisper-file-generation-config-json",
+      "name": "generation_config.json",
+      "version": "3a6d57ee9c665610614068e8592d8baee0188181",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7b2e8451ed5f118e75fdd991409d72119d21d2fef1eba9723f68fb9c57fe5dc9"
+        }
+      ],
+      "properties": [
+        {
+          "name": "file.path",
+          "value": "wwwroot/models/onnx-community/whisper-tiny.en/generation_config.json"
+        },
+        {
+          "name": "file.sizeBytes",
+          "value": "1646"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "whisper-file-preprocessor-config-json",
+      "name": "preprocessor_config.json",
+      "version": "3a6d57ee9c665610614068e8592d8baee0188181",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a6a76d28c93edb273669eb9e0b0636a2bddbb1272c3261e47b7ca6dfdbac1b8d"
+        }
+      ],
+      "properties": [
+        {
+          "name": "file.path",
+          "value": "wwwroot/models/onnx-community/whisper-tiny.en/preprocessor_config.json"
+        },
+        {
+          "name": "file.sizeBytes",
+          "value": "339"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "whisper-file-tokenizer-json",
+      "name": "tokenizer.json",
+      "version": "3a6d57ee9c665610614068e8592d8baee0188181",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5eb60cec1e77aeeb6869a2bb5a8e01a84c3fe5d072d75369343021fe6f5310d0"
+        }
+      ],
+      "properties": [
+        {
+          "name": "file.path",
+          "value": "wwwroot/models/onnx-community/whisper-tiny.en/tokenizer.json"
+        },
+        {
+          "name": "file.sizeBytes",
+          "value": "2405679"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "whisper-file-tokenizer-config-json",
+      "name": "tokenizer_config.json",
+      "version": "3a6d57ee9c665610614068e8592d8baee0188181",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "93879c3dccdd4b976f709acd85b44778873f30c275e67026f30ca1e4c975230c"
+        }
+      ],
+      "properties": [
+        {
+          "name": "file.path",
+          "value": "wwwroot/models/onnx-community/whisper-tiny.en/tokenizer_config.json"
+        },
+        {
+          "name": "file.sizeBytes",
+          "value": "282662"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "whisper-file-onnx-decoder-model-merged-q4-onnx",
+      "name": "decoder_model_merged_q4.onnx",
+      "version": "3a6d57ee9c665610614068e8592d8baee0188181",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "57d4303f3bbc8bb4016273b172285236f5719c75e8a7d23b7265cfa1d71494a4"
+        }
+      ],
+      "properties": [
+        {
+          "name": "file.path",
+          "value": "wwwroot/models/onnx-community/whisper-tiny.en/onnx/decoder_model_merged_q4.onnx"
+        },
+        {
+          "name": "file.sizeBytes",
+          "value": "86712166"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "whisper-file-onnx-encoder-model-q4-onnx",
+      "name": "encoder_model_q4.onnx",
+      "version": "3a6d57ee9c665610614068e8592d8baee0188181",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "bb73f790e63906c9e9d02c4e3abf55817dd16fd7ef7c7f4754c1395202191b29"
+        }
+      ],
+      "properties": [
+        {
+          "name": "file.path",
+          "value": "wwwroot/models/onnx-community/whisper-tiny.en/onnx/encoder_model_q4.onnx"
+        },
+        {
+          "name": "file.sizeBytes",
+          "value": "9020667"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "onnxruntime-web-file-ort-wasm-simd-threaded-asyncify-mjs",
+      "name": "ort-wasm-simd-threaded.asyncify.mjs",
+      "version": "1.31.0-dev.20260914-8d85527a0",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0966b6105cd936744498aa60df7a22cbd47af3374dbc64a9ab561c08a71e3611"
+        }
+      ],
+      "properties": [
+        {
+          "name": "file.path",
+          "value": "wwwroot/wasm/ort-wasm-simd-threaded.asyncify.mjs"
+        },
+        {
+          "name": "file.sizeBytes",
+          "value": "53057"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "onnxruntime-web-file-ort-wasm-simd-threaded-asyncify-wasm",
+      "name": "ort-wasm-simd-threaded.asyncify.wasm",
+      "version": "1.31.0-dev.20260914-8d85527a0",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "49871f5a4409519797e127440868a6d1923339d9185907f301a5b2a1d90af082"
+        }
+      ],
+      "properties": [
+        {
+          "name": "file.path",
+          "value": "wwwroot/wasm/ort-wasm-simd-threaded.asyncify.wasm"
+        },
+        {
+          "name": "file.sizeBytes",
+          "value": "26861777"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "onnxruntime-web-file-ort-wasm-simd-threaded-mjs",
+      "name": "ort-wasm-simd-threaded.mjs",
+      "version": "1.31.0-dev.20260914-8d85527a0",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c57ca56328877353a575e51bbca6f18450027d6c9bf2307a2cb2c41363b4de9f"
+        }
+      ],
+      "properties": [
+        {
+          "name": "file.path",
+          "value": "wwwroot/wasm/ort-wasm-simd-threaded.mjs"
+        },
+        {
+          "name": "file.sizeBytes",
+          "value": "24381"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "onnxruntime-web-file-ort-wasm-simd-threaded-wasm",
+      "name": "ort-wasm-simd-threaded.wasm",
+      "version": "1.31.0-dev.20260914-8d85527a0",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "06ba057753da3847e4c24f02d91ab133455b0817c69a44993a9a53a2146df9e3"
+        }
+      ],
+      "properties": [
+        {
+          "name": "file.path",
+          "value": "wwwroot/wasm/ort-wasm-simd-threaded.wasm"
+        },
+        {
+          "name": "file.sizeBytes",
+          "value": "14264838"
+        }
+      ]
     },
     {
       "bom-ref": "@emnapi/runtime@1.11.3",
@@ -1784,6 +2095,34 @@
       ]
     },
     {
+      "bom-ref": "@types/trusted-types@2.0.7",
+      "type": "library",
+      "name": "@types/trusted-types",
+      "version": "2.0.7",
+      "scope": "optional",
+      "purl": "pkg:npm/%40types/trusted-types@2.0.7",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@types/trusted-types/-/trusted-types-2.0.7.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "49c68f767d5d41cce06e5d101537933a65471542eddfde17260390368c95859eabdaf2e730b25f04f779dd2079d93ff71b7e95235fe0d8c65a5f47300ee5ec7f"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
       "bom-ref": "adm-zip@0.6.1",
       "type": "library",
       "name": "adm-zip",
@@ -1892,6 +2231,32 @@
           "license": {
             "id": "Apache-2.0"
           }
+        }
+      ]
+    },
+    {
+      "bom-ref": "dompurify@3.5.1",
+      "type": "library",
+      "name": "dompurify",
+      "version": "3.5.1",
+      "scope": "required",
+      "purl": "pkg:npm/dompurify@3.5.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/dompurify/-/dompurify-3.5.1.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "f5f45333440985a483cd1db2e189b9f405b7277c2f348b10ac54260e2942b04c4403f0da92cdade545e1ef9b44dfc3c1eeff12dbfdfe24fd544fcf59a3d62f12"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "(MPL-2.0 OR Apache-2.0)"
         }
       ]
     },
@@ -2209,39 +2574,6 @@
         {
           "license": {
             "id": "MIT"
-          }
-        }
-      ]
-    },
-    {
-      "bom-ref": "lightningcss@1.33.0",
-      "type": "library",
-      "name": "lightningcss",
-      "version": "1.33.0",
-      "scope": "optional",
-      "purl": "pkg:npm/lightningcss@1.33.0",
-      "properties": [
-        {
-          "name": "cdx:npm:package:development",
-          "value": "true"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/lightningcss/-/lightningcss-1.33.0.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "5a4503ae88ee26cd3192019fdae756c5adf21814713edc54901efd8ba68264b46073b3ccf1f65ef53a2c7cf0dcbc4a5065bb850129c762644b04b51b98b38820"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "id": "MPL-2.0"
           }
         }
       ]
@@ -2610,6 +2942,39 @@
       ]
     },
     {
+      "bom-ref": "lightningcss@1.33.0",
+      "type": "library",
+      "name": "lightningcss",
+      "version": "1.33.0",
+      "scope": "optional",
+      "purl": "pkg:npm/lightningcss@1.33.0",
+      "properties": [
+        {
+          "name": "cdx:npm:package:development",
+          "value": "true"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/lightningcss/-/lightningcss-1.33.0.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "5a4503ae88ee26cd3192019fdae756c5adf21814713edc54901efd8ba68264b46073b3ccf1f65ef53a2c7cf0dcbc4a5065bb850129c762644b04b51b98b38820"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MPL-2.0"
+          }
+        }
+      ]
+    },
+    {
       "bom-ref": "long@5.3.2",
       "type": "library",
       "name": "long",
@@ -2633,6 +2998,34 @@
         {
           "license": {
             "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "marked@18.4.0",
+      "type": "library",
+      "name": "marked",
+      "version": "18.4.0",
+      "scope": "required",
+      "purl": "pkg:npm/marked@18.4.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/marked/-/marked-18.4.0.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "7af6efa1a8813c53b6964da44a421baf08cf32e5ff1e32b279f3dd65bb7071cb09598f75c652c5fd2cc1e6146c00ec12b73b66282d3d8be206b1471360cb7ffc"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
           }
         }
       ]
@@ -2788,6 +3181,34 @@
       ]
     },
     {
+      "bom-ref": "onnxruntime-common@1.31.0-dev.20260911-2a43ec07e",
+      "type": "library",
+      "name": "onnxruntime-common",
+      "version": "1.31.0-dev.20260911-2a43ec07e",
+      "scope": "required",
+      "purl": "pkg:npm/onnxruntime-common@1.31.0-dev.20260911-2a43ec07e",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/onnxruntime-common/-/onnxruntime-common-1.31.0-dev.20260911-2a43ec07e.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "801b85e94df6604aca200b7ec83ec37860698d1c61275b89c1a928eb2823a2449950b0d4e8f77e2960a8997f13ba69358585474718cf8fb99d3270f4af200f3b"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
       "bom-ref": "onnxruntime-node@1.30.0",
       "type": "library",
       "name": "onnxruntime-node",
@@ -2833,34 +3254,6 @@
         {
           "alg": "SHA-512",
           "content": "232eebb5a768060c52fcb2ef0ebdd05b7f030753cd5d19ebd0624c70bd1302dedcf6a8e055097cdd4946095c9e0272b6227a665bc51cdcf2fc5c8baab43785ea"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ]
-    },
-    {
-      "bom-ref": "onnxruntime-common@1.31.0-dev.20260911-2a43ec07e",
-      "type": "library",
-      "name": "onnxruntime-common",
-      "version": "1.31.0-dev.20260911-2a43ec07e",
-      "scope": "required",
-      "purl": "pkg:npm/onnxruntime-common@1.31.0-dev.20260911-2a43ec07e",
-      "properties": [],
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/onnxruntime-common/-/onnxruntime-common-1.31.0-dev.20260911-2a43ec07e.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "801b85e94df6604aca200b7ec83ec37860698d1c61275b89c1a928eb2823a2449950b0d4e8f77e2960a8997f13ba69358585474718cf8fb99d3270f4af200f3b"
         }
       ],
       "licenses": [
@@ -3323,281 +3716,26 @@
           }
         }
       ]
-    },
-    {
-      "type": "container",
-      "bom-ref": "node-builder-image",
-      "name": "node",
-      "version": "22-bookworm-slim",
-      "description": "Build-stage image used to bundle the browser application."
-    },
-    {
-      "type": "machine-learning-model",
-      "bom-ref": "whisper-model",
-      "name": "onnx-community/whisper-tiny.en",
-      "version": "3a6d57ee9c665610614068e8592d8baee0188181",
-      "description": "English Whisper tiny ONNX model, Q4 quantized and bundled for optional offline browser transcription; disabled by default.",
-      "properties": [
-        {
-          "name": "feature.configKey",
-          "value": "Chatbot:SpeechRecognitionEnabled"
-        },
-        {
-          "name": "feature.defaultEnabled",
-          "value": "false"
-        },
-        {
-          "name": "model.runtime",
-          "value": "Transformers.js 4.3.2 with ONNX Runtime Web"
-        },
-        {
-          "name": "model.runtimeNetworkPolicy",
-          "value": "Remote model loading disabled"
-        },
-        {
-          "name": "model.assetCount",
-          "value": "7"
-        },
-        {
-          "name": "model.assetTotalBytes",
-          "value": "98425356"
-        }
-      ],
-      "externalReferences": [
-        {
-          "type": "website",
-          "url": "https://huggingface.co/onnx-community/whisper-tiny.en"
-        }
-      ]
-    },
-    {
-      "type": "file",
-      "bom-ref": "whisper-file-config-json",
-      "name": "config.json",
-      "version": "3a6d57ee9c665610614068e8592d8baee0188181",
-      "scope": "required",
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "251ea843b5901a99efa58c0b99b8052c6019aa3e7d2baf46693a1128ff606233"
-        }
-      ],
-      "properties": [
-        {
-          "name": "file.path",
-          "value": "wwwroot/models/onnx-community/whisper-tiny.en/config.json"
-        },
-        {
-          "name": "file.sizeBytes",
-          "value": "2197"
-        }
-      ]
-    },
-    {
-      "type": "file",
-      "bom-ref": "whisper-file-generation-config",
-      "name": "generation_config.json",
-      "version": "3a6d57ee9c665610614068e8592d8baee0188181",
-      "scope": "required",
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "7b2e8451ed5f118e75fdd991409d72119d21d2fef1eba9723f68fb9c57fe5dc9"
-        }
-      ],
-      "properties": [
-        {
-          "name": "file.path",
-          "value": "wwwroot/models/onnx-community/whisper-tiny.en/generation_config.json"
-        },
-        {
-          "name": "file.sizeBytes",
-          "value": "1646"
-        }
-      ]
-    },
-    {
-      "type": "file",
-      "bom-ref": "whisper-file-preprocessor-config",
-      "name": "preprocessor_config.json",
-      "version": "3a6d57ee9c665610614068e8592d8baee0188181",
-      "scope": "required",
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "a6a76d28c93edb273669eb9e0b0636a2bddbb1272c3261e47b7ca6dfdbac1b8d"
-        }
-      ],
-      "properties": [
-        {
-          "name": "file.path",
-          "value": "wwwroot/models/onnx-community/whisper-tiny.en/preprocessor_config.json"
-        },
-        {
-          "name": "file.sizeBytes",
-          "value": "339"
-        }
-      ]
-    },
-    {
-      "type": "file",
-      "bom-ref": "whisper-file-tokenizer-json",
-      "name": "tokenizer.json",
-      "version": "3a6d57ee9c665610614068e8592d8baee0188181",
-      "scope": "required",
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "5eb60cec1e77aeeb6869a2bb5a8e01a84c3fe5d072d75369343021fe6f5310d0"
-        }
-      ],
-      "properties": [
-        {
-          "name": "file.path",
-          "value": "wwwroot/models/onnx-community/whisper-tiny.en/tokenizer.json"
-        },
-        {
-          "name": "file.sizeBytes",
-          "value": "2405679"
-        }
-      ]
-    },
-    {
-      "type": "file",
-      "bom-ref": "whisper-file-tokenizer-config",
-      "name": "tokenizer_config.json",
-      "version": "3a6d57ee9c665610614068e8592d8baee0188181",
-      "scope": "required",
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "93879c3dccdd4b976f709acd85b44778873f30c275e67026f30ca1e4c975230c"
-        }
-      ],
-      "properties": [
-        {
-          "name": "file.path",
-          "value": "wwwroot/models/onnx-community/whisper-tiny.en/tokenizer_config.json"
-        },
-        {
-          "name": "file.sizeBytes",
-          "value": "282662"
-        }
-      ]
-    },
-    {
-      "type": "file",
-      "bom-ref": "whisper-file-decoder-merged-q4",
-      "name": "decoder_model_merged_q4.onnx",
-      "version": "3a6d57ee9c665610614068e8592d8baee0188181",
-      "scope": "required",
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "57d4303f3bbc8bb4016273b172285236f5719c75e8a7d23b7265cfa1d71494a4"
-        }
-      ],
-      "properties": [
-        {
-          "name": "file.path",
-          "value": "wwwroot/models/onnx-community/whisper-tiny.en/onnx/decoder_model_merged_q4.onnx"
-        },
-        {
-          "name": "file.sizeBytes",
-          "value": "86712166"
-        }
-      ]
-    },
-    {
-      "type": "file",
-      "bom-ref": "whisper-file-encoder-q4",
-      "name": "encoder_model_q4.onnx",
-      "version": "3a6d57ee9c665610614068e8592d8baee0188181",
-      "scope": "required",
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "bb73f790e63906c9e9d02c4e3abf55817dd16fd7ef7c7f4754c1395202191b29"
-        }
-      ],
-      "properties": [
-        {
-          "name": "file.path",
-          "value": "wwwroot/models/onnx-community/whisper-tiny.en/onnx/encoder_model_q4.onnx"
-        },
-        {
-          "name": "file.sizeBytes",
-          "value": "9020667"
-        }
-      ]
-    },
-    {
-      "bom-ref": "dompurify@3.5.1",
-      "type": "library",
-      "name": "dompurify",
-      "version": "3.5.1",
-      "scope": "required",
-      "purl": "pkg:npm/dompurify@3.5.1",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/dompurify/-/dompurify-3.5.1.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "f5f45333440985a483cd1db2e189b9f405b7277c2f348b10ac54260e2942b04c4403f0da92cdade545e1ef9b44dfc3c1eeff12dbfdfe24fd544fcf59a3d62f12"
-        }
-      ],
-      "licenses": [
-        {
-          "expression": "MPL-2.0 OR Apache-2.0"
-        }
-      ]
-    },
-    {
-      "bom-ref": "marked@18.4.0",
-      "type": "library",
-      "name": "marked",
-      "version": "18.4.0",
-      "scope": "required",
-      "purl": "pkg:npm/marked@18.4.0",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/marked/-/marked-18.4.0.tgz"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-512",
-          "content": "7af6efa1a8813c53b6964da44a421baf08cf32e5ff1e32b279f3dd65bb7071cb09598f75c652c5fd2cc1e6146c00ec12b73b66282d3d8be206b1471360cb7ffc"
-        }
-      ],
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ]
     }
   ],
   "dependencies": [
     {
       "ref": "chatbot",
       "dependsOn": [
-        "aspnet-runtime-image",
-        "aspnetcore-framework",
-        "ollama-container",
         "node-builder-image",
+        "dotnet-sdk-image",
+        "aspnet-runtime-image",
+        "ollama-container",
+        "aspnetcore-framework",
         "whisper-model",
         "@huggingface/transformers@4.3.2",
         "dompurify@3.5.1",
         "marked@18.4.0",
         "vite@8.4.1"
       ]
+    },
+    {
+      "ref": "node-builder-image"
     },
     {
       "ref": "dotnet-sdk-image"
@@ -3609,16 +3747,61 @@
       ]
     },
     {
-      "ref": "aspnetcore-framework"
-    },
-    {
       "ref": "ollama-container",
       "dependsOn": [
         "qwen-model"
       ]
     },
     {
+      "ref": "aspnetcore-framework"
+    },
+    {
       "ref": "qwen-model"
+    },
+    {
+      "ref": "whisper-model",
+      "dependsOn": [
+        "whisper-file-config-json",
+        "whisper-file-generation-config-json",
+        "whisper-file-preprocessor-config-json",
+        "whisper-file-tokenizer-json",
+        "whisper-file-tokenizer-config-json",
+        "whisper-file-onnx-decoder-model-merged-q4-onnx",
+        "whisper-file-onnx-encoder-model-q4-onnx"
+      ]
+    },
+    {
+      "ref": "whisper-file-config-json"
+    },
+    {
+      "ref": "whisper-file-generation-config-json"
+    },
+    {
+      "ref": "whisper-file-preprocessor-config-json"
+    },
+    {
+      "ref": "whisper-file-tokenizer-json"
+    },
+    {
+      "ref": "whisper-file-tokenizer-config-json"
+    },
+    {
+      "ref": "whisper-file-onnx-decoder-model-merged-q4-onnx"
+    },
+    {
+      "ref": "whisper-file-onnx-encoder-model-q4-onnx"
+    },
+    {
+      "ref": "onnxruntime-web-file-ort-wasm-simd-threaded-asyncify-mjs"
+    },
+    {
+      "ref": "onnxruntime-web-file-ort-wasm-simd-threaded-asyncify-wasm"
+    },
+    {
+      "ref": "onnxruntime-web-file-ort-wasm-simd-threaded-mjs"
+    },
+    {
+      "ref": "onnxruntime-web-file-ort-wasm-simd-threaded-wasm"
     },
     {
       "ref": "@emnapi/runtime@1.11.3",
@@ -3897,6 +4080,10 @@
       ]
     },
     {
+      "ref": "@types/trusted-types@2.0.7",
+      "dependsOn": []
+    },
+    {
       "ref": "adm-zip@0.6.1",
       "dependsOn": []
     },
@@ -3919,6 +4106,12 @@
     {
       "ref": "detect-libc@2.1.2",
       "dependsOn": []
+    },
+    {
+      "ref": "dompurify@3.5.1",
+      "dependsOn": [
+        "@types/trusted-types@2.0.7"
+      ]
     },
     {
       "ref": "es-define-property@1.0.1",
@@ -3977,23 +4170,6 @@
       ]
     },
     {
-      "ref": "lightningcss@1.33.0",
-      "dependsOn": [
-        "detect-libc@2.1.2",
-        "lightningcss-android-arm64@1.33.0",
-        "lightningcss-darwin-arm64@1.33.0",
-        "lightningcss-darwin-x64@1.33.0",
-        "lightningcss-freebsd-x64@1.33.0",
-        "lightningcss-linux-arm-gnueabihf@1.33.0",
-        "lightningcss-linux-arm64-gnu@1.33.0",
-        "lightningcss-linux-arm64-musl@1.33.0",
-        "lightningcss-linux-x64-gnu@1.33.0",
-        "lightningcss-linux-x64-musl@1.33.0",
-        "lightningcss-win32-arm64-msvc@1.33.0",
-        "lightningcss-win32-x64-msvc@1.33.0"
-      ]
-    },
-    {
       "ref": "lightningcss-android-arm64@1.33.0",
       "dependsOn": []
     },
@@ -4038,7 +4214,28 @@
       "dependsOn": []
     },
     {
+      "ref": "lightningcss@1.33.0",
+      "dependsOn": [
+        "detect-libc@2.1.2",
+        "lightningcss-android-arm64@1.33.0",
+        "lightningcss-darwin-arm64@1.33.0",
+        "lightningcss-darwin-x64@1.33.0",
+        "lightningcss-freebsd-x64@1.33.0",
+        "lightningcss-linux-arm-gnueabihf@1.33.0",
+        "lightningcss-linux-arm64-gnu@1.33.0",
+        "lightningcss-linux-arm64-musl@1.33.0",
+        "lightningcss-linux-x64-gnu@1.33.0",
+        "lightningcss-linux-x64-musl@1.33.0",
+        "lightningcss-win32-arm64-msvc@1.33.0",
+        "lightningcss-win32-x64-msvc@1.33.0"
+      ]
+    },
+    {
       "ref": "long@5.3.2",
+      "dependsOn": []
+    },
+    {
+      "ref": "marked@18.4.0",
       "dependsOn": []
     },
     {
@@ -4064,6 +4261,10 @@
       "dependsOn": []
     },
     {
+      "ref": "onnxruntime-common@1.31.0-dev.20260911-2a43ec07e",
+      "dependsOn": []
+    },
+    {
       "ref": "onnxruntime-node@1.30.0",
       "dependsOn": [
         "adm-zip@0.6.1",
@@ -4079,12 +4280,12 @@
         "long@5.3.2",
         "onnxruntime-common@1.31.0-dev.20260911-2a43ec07e",
         "platform@1.3.6",
-        "protobufjs@7.6.6"
+        "protobufjs@7.6.6",
+        "onnxruntime-web-file-ort-wasm-simd-threaded-asyncify-mjs",
+        "onnxruntime-web-file-ort-wasm-simd-threaded-asyncify-wasm",
+        "onnxruntime-web-file-ort-wasm-simd-threaded-mjs",
+        "onnxruntime-web-file-ort-wasm-simd-threaded-wasm"
       ]
-    },
-    {
-      "ref": "onnxruntime-common@1.31.0-dev.20260911-2a43ec07e",
-      "dependsOn": []
     },
     {
       "ref": "picocolors@1.1.1",
@@ -4126,7 +4327,6 @@
       "ref": "rolldown@1.3.4",
       "dependsOn": [
         "@oxc-project/types@0.160.0",
-        "@rolldown/pluginutils@1.1.1",
         "@rolldown/binding-android-arm-eabi@1.3.4",
         "@rolldown/binding-android-arm64@1.3.4",
         "@rolldown/binding-darwin-arm64@1.3.4",
@@ -4142,7 +4342,8 @@
         "@rolldown/binding-openharmony-arm64@1.3.4",
         "@rolldown/binding-wasm32-wasi@1.3.4",
         "@rolldown/binding-win32-arm64-msvc@1.3.4",
-        "@rolldown/binding-win32-x64-msvc@1.3.4"
+        "@rolldown/binding-win32-x64-msvc@1.3.4",
+        "@rolldown/pluginutils@1.1.1"
       ]
     },
     {
@@ -4159,23 +4360,21 @@
       "ref": "sharp@0.35.6",
       "dependsOn": [
         "@img/colour@1.1.0",
-        "detect-libc@2.1.2",
-        "semver@7.8.6",
         "@img/sharp-darwin-arm64@0.35.6",
         "@img/sharp-darwin-x64@0.35.6",
         "@img/sharp-freebsd-wasm32@0.35.6",
         "@img/sharp-libvips-darwin-arm64@1.3.5",
         "@img/sharp-libvips-darwin-x64@1.3.5",
-        "@img/sharp-libvips-linux-arm@1.3.5",
         "@img/sharp-libvips-linux-arm64@1.3.5",
+        "@img/sharp-libvips-linux-arm@1.3.5",
         "@img/sharp-libvips-linux-ppc64@1.3.5",
         "@img/sharp-libvips-linux-riscv64@1.3.5",
         "@img/sharp-libvips-linux-s390x@1.3.5",
         "@img/sharp-libvips-linux-x64@1.3.5",
         "@img/sharp-libvips-linuxmusl-arm64@1.3.5",
         "@img/sharp-libvips-linuxmusl-x64@1.3.5",
-        "@img/sharp-linux-arm@0.35.6",
         "@img/sharp-linux-arm64@0.35.6",
+        "@img/sharp-linux-arm@0.35.6",
         "@img/sharp-linux-ppc64@0.35.6",
         "@img/sharp-linux-riscv64@0.35.6",
         "@img/sharp-linux-s390x@0.35.6",
@@ -4185,7 +4384,9 @@
         "@img/sharp-webcontainers-wasm32@0.35.6",
         "@img/sharp-win32-arm64@0.35.6",
         "@img/sharp-win32-ia32@0.35.6",
-        "@img/sharp-win32-x64@0.35.6"
+        "@img/sharp-win32-x64@0.35.6",
+        "detect-libc@2.1.2",
+        "semver@7.8.6"
       ]
     },
     {
@@ -4215,58 +4416,14 @@
       "ref": "vite@8.4.1",
       "dependsOn": [
         "@types/node@26.6.11",
+        "fsevents@2.3.3",
         "lightningcss@1.33.0",
+        "napi-windows-process-start-time@0.1.0",
         "picomatch@4.0.7",
         "postcss@8.5.34",
         "rolldown@1.3.4",
-        "tinyglobby@0.2.17",
-        "fsevents@2.3.3",
-        "napi-windows-process-start-time@0.1.0"
+        "tinyglobby@0.2.17"
       ]
-    },
-    {
-      "ref": "node-builder-image"
-    },
-    {
-      "ref": "whisper-model",
-      "dependsOn": [
-        "whisper-file-config-json",
-        "whisper-file-generation-config",
-        "whisper-file-preprocessor-config",
-        "whisper-file-tokenizer-json",
-        "whisper-file-tokenizer-config",
-        "whisper-file-decoder-merged-q4",
-        "whisper-file-encoder-q4"
-      ]
-    },
-    {
-      "ref": "whisper-file-config-json"
-    },
-    {
-      "ref": "whisper-file-generation-config"
-    },
-    {
-      "ref": "whisper-file-preprocessor-config"
-    },
-    {
-      "ref": "whisper-file-tokenizer-json"
-    },
-    {
-      "ref": "whisper-file-tokenizer-config"
-    },
-    {
-      "ref": "whisper-file-decoder-merged-q4"
-    },
-    {
-      "ref": "whisper-file-encoder-q4"
-    },
-    {
-      "ref": "dompurify@3.5.1",
-      "dependsOn": []
-    },
-    {
-      "ref": "marked@18.4.0",
-      "dependsOn": []
     }
   ]
 }

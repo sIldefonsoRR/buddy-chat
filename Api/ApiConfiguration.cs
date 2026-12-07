@@ -1,7 +1,5 @@
 using System.Threading.RateLimiting;
-using BuddyChat.Api.Models;
 using BuddyChat.Authentication;
-using BuddyChat.Chatbot;
 using Microsoft.AspNetCore.Authentication.Cookies;
 
 namespace BuddyChat.Api;
@@ -53,26 +51,6 @@ public static class ApiConfiguration
                         AutoReplenishment = true
                     }));
         });
-
-        var configuredResponseMode = configuration["Chatbot:ResponseMode"]?.Trim();
-        var responseMode = string.IsNullOrEmpty(configuredResponseMode)
-            || configuredResponseMode.Equals("Stream", StringComparison.OrdinalIgnoreCase)
-                ? "stream"
-                : configuredResponseMode.Equals("Once", StringComparison.OrdinalIgnoreCase)
-                    ? "once"
-                    : throw new InvalidOperationException("Chatbot:ResponseMode must be set to 'Stream' or 'Once'.");
-
-        var maxMessageLength = configuration.GetValue<int?>("Chatbot:MaxMessageLength") ?? 500;
-        if (maxMessageLength < 1)
-        {
-            throw new InvalidOperationException("Chatbot:MaxMessageLength must be a positive integer.");
-        }
-
-        services.AddSingleton(new ChatbotApiOptions(
-            configuration["Chatbot:Name"] ?? "Chatbot",
-            responseMode,
-            maxMessageLength,
-            configuration.GetValue("Chatbot:SpeechRecognitionEnabled", false)));
 
         return services;
     }
