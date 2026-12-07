@@ -3,6 +3,8 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 
+namespace BuddyChat.Chatbot;
+
 public sealed class ChatbotService(HttpClient httpClient, IConfiguration configuration)
 {
     private readonly string _model = configuration["Ollama:Model"] ?? "qwen2.5:3b";

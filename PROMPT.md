@@ -16,6 +16,13 @@ Act as a senior .NET developer. Create a complete, runnable chatbot web app with
 - Include a system prompt that identifies the assistant by its configured name and instructs it not to mention Ollama, Qwen, model names, providers, or its underlying technology.
 - Use `HttpClient` dependency injection to call Ollama's `/api/chat` endpoint. Propagate cancellation tokens and parse Ollama's newline-delimited JSON response safely.
 
+## Project organization
+
+- Keep HTTP endpoint definitions, API DTOs, and API configuration under `Api/`.
+- Keep credential file loading and validation under `Authentication/`.
+- Keep the chatbot service and its Ollama client configuration under `Chatbot/`.
+- Use `Program.cs` only to compose/register these features and configure the web host.
+
 ## HTTP behavior
 
 - `POST /chat` accepts JSON shaped as `{"message":"..."}` and returns JSON shaped as `{"reply":"..."}`.

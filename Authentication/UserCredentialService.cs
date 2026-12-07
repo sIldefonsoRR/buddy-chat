@@ -2,6 +2,8 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
+namespace BuddyChat.Authentication;
+
 public interface IUserCredentialService
 {
     bool Validate(string username, string password);

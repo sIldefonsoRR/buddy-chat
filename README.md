@@ -7,10 +7,10 @@ A small ASP.NET Core web chatbot backed by a local Ollama model. It does not req
 ```mermaid
 flowchart LR
     User[User] <--> Page["Chat UI<br/>wwwroot/index.html + app.js"]
-    Page -->|POST /chat or /chat/stream| Api["ASP.NET Core endpoint<br/>Program.cs"]
+    Page -->|POST /chat or /chat/stream| Api["ASP.NET Core endpoints<br/>Api/"]
     Page -->|GET /chatbot-info| Api
     Config["appsettings.json"] --> Api
-    Api -->|"stream tokens"| Bot["ChatbotService"]
+    Api -->|"stream tokens"| Bot["Chatbot service<br/>Chatbot/"]
     Bot -->|"Ollama /api/chat<br/>stream: true"| Model["Ollama<br/>qwen2.5:3b"]
     Model -->|Token stream| Bot
     Bot -->|Server-sent events| Page
@@ -19,6 +19,13 @@ flowchart LR
     Build["npm run build<br/>Node + Vite"] -->|Downloads pinned Q4 model| Assets["wwwroot/models/"]
     Assets -. bundled and served locally .-> Whisper
 ```
+
+## Project organization
+
+- `Api/` contains HTTP endpoints, API models, and API/authentication configuration.
+- `Authentication/` contains credential loading and validation.
+- `Chatbot/` contains the Ollama-backed chatbot service and its HTTP client configuration.
+- `Program.cs` wires these features together and configures static file serving.
 
 ## Run locally
 

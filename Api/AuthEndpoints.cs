@@ -1,7 +1,11 @@
 using System.Security.Claims;
+using BuddyChat.Authentication;
+using BuddyChat.Api.Models;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.RateLimiting;
+
+namespace BuddyChat.Api;
 
 public static class AuthEndpoints
 {
@@ -53,6 +57,3 @@ public static class AuthEndpoints
     }
 }
 
-public sealed record LoginRequest(string Username, string Password);
-
-public sealed record SessionResponse(string Username);
