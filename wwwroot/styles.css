@@ -30,12 +30,85 @@ body {
   box-shadow: 0 24px 70px rgb(34 51 84 / 10%);
 }
 
+[hidden] {
+  display: none !important;
+}
+
+.login-panel {
+  width: min(100% - 48px, 360px);
+  margin: auto;
+  padding: 32px 0;
+}
+
+.login-panel h1 {
+  margin: 0 0 24px;
+  font-size: 22px;
+}
+
+.login-form {
+  display: grid;
+  gap: 12px;
+}
+
+.login-form label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.login-form input {
+  width: 100%;
+  padding: 13px 15px;
+  border: 1px solid #dfe4ed;
+  border-radius: 12px;
+  outline: none;
+  font: inherit;
+}
+
+.login-form input:focus {
+  border-color: #7169dd;
+  box-shadow: 0 0 0 3px rgb(91 82 214 / 12%);
+}
+
+.login-form button,
+.logout-button {
+  padding: 11px 16px;
+  border: 0;
+  border-radius: 10px;
+  color: #fff;
+  background: #336699;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.login-form button {
+  margin-top: 8px;
+}
+
+.login-form button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.chat-panel {
+  min-height: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
 .chat-header {
   display: flex;
   align-items: center;
   gap: 13px;
   padding: 21px 24px;
   border-bottom: 1px solid #336699;
+}
+
+.logout-button {
+  margin-left: auto;
+  padding: 8px 12px;
+  font-size: 12px;
 }
 
 .avatar {
@@ -225,6 +298,10 @@ body {
   padding: 0 20px 8px;
   color: #b42318;
   font-size: 12px;
+}
+
+#login-status {
+  padding: 12px 0 0;
 }
 
 .sr-only {

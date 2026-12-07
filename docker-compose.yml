@@ -9,8 +9,10 @@ services:
     environment:
       Ollama__BaseUrl: http://ollama:11434
       Ollama__Model: qwen2.5:3b
+    volumes:
+      - ./users.json:/app/users.json:ro
     ports:
-      - "8080:8080"
+      - "${CHATBOT_PORT:-8080}:8080"
     restart: unless-stopped
 
   ollama:

@@ -6,3 +6,4 @@ obj/
 node_modules/
 wwwroot/dist/
 wwwroot/models/
+users.json

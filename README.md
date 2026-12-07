@@ -24,13 +24,21 @@ flowchart LR
 
 Requires the .NET 11 SDK, Node.js 22+, and npm.
 
+Create a local user credentials file before starting the app:
+
+```sh
+cp users.example.json users.json
+```
+
+Edit `users.json` with one or more usernames and strong passwords in a JSON array. This local file is ignored by Git and excluded from Docker build contexts; do not commit it. The app reads it at startup. Set `Authentication__UsersFile` to use a different path.
+
 ```sh
 npm ci
 npm run build
 dotnet run
 ```
 
-Open the local address printed by `dotnet run`. The chat page streams replies as they are generated and renders the assistant's Markdown, including fenced code blocks, after each reply completes. It uses Marked to parse Markdown and DOMPurify to sanitize the generated HTML; remote images and embedded media are blocked. User messages are displayed as plain text. The `POST /chat` endpoint remains available for non-streaming JSON replies.
+Open the local address printed by `dotnet run` and sign in with a user from `users.json`. `POST /auth/login` creates an eight-hour, HttpOnly same-site session cookie and is limited to 10 attempts per minute per client IP; `GET /auth/session` checks the cookie and `POST /auth/logout` ends the session. The `/chatbot-info`, `/chat`, and `/chat/stream` APIs require an authenticated session. See [Auth.http](./Auth.http) for example requests. The chat page streams replies as they are generated and renders the assistant's Markdown, including fenced code blocks, after each reply completes. It uses Marked to parse Markdown and DOMPurify to sanitize the generated HTML; remote images and embedded media are blocked. User messages are displayed as plain text. The `POST /chat` endpoint remains available for non-streaming JSON replies.
 
 Set the chatbot's displayed name in the `Chatbot:Name` setting in `appsettings.json`.
 Choose how replies appear with `Chatbot:ResponseMode`: `Stream` (default) writes the response progressively, while `Once` displays it after generation completes. Set `Chatbot:MaxMessageLength` to configure the maximum user message length (default `500`), and `Chatbot:SpeechRecognitionEnabled` to enable browser speech input (default `false`, so the microphone button is hidden). These settings can also be supplied as environment variables, for example `Chatbot__ResponseMode=Once`, `Chatbot__MaxMessageLength=1000`, or `Chatbot__SpeechRecognitionEnabled=true`.
@@ -40,10 +48,18 @@ When enabled, the microphone button records audio in the browser and transcribes
 
 Start both the chatbot and Ollama:
 ```sh
+cp users.example.json users.json
+# Edit users.json with your own credentials before starting.
 docker compose up --build
 ```
 
-Open <http://localhost:8080>. On startup, Ollama checks its persistent data volume and downloads `qwen2.5:3b` if it is missing. The chatbot starts after the model is available. The first startup may take a while while the model downloads. For a fully disconnected deployment, preload the Ollama model in its volume as well as building and transferring the chatbot image.
+The app is available at <http://localhost:8080> by default. If host port 8080 is already in use, choose another host port without stopping the service that owns it:
+
+```sh
+CHATBOT_PORT=8081 docker compose up --build
+```
+
+Then open <http://localhost:8081>. `CHATBOT_PORT` changes only the host port; the app still listens on port 8080 inside the container. `users.json` is mounted read-only into the container and is not included in the image. On startup, Ollama checks its persistent data volume and downloads `qwen2.5:3b` if it is missing. The chatbot starts after the model is available. The first startup may take a while while the model downloads. For a fully disconnected deployment, preload the Ollama model in its volume as well as building and transferring the chatbot image.
 
 Stop the services with `Ctrl+C`; run `docker compose down` to stop and remove the containers. The `ollama_data` volume preserves the model between runs.
 

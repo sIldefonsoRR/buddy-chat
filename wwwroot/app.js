@@ -8,6 +8,12 @@ const messages = document.querySelector("#messages");
 const sendButton = document.querySelector("#send-button");
 const voiceButton = document.querySelector("#voice-button");
 const status = document.querySelector("#status");
+const loginForm = document.querySelector("#login-form");
+const loginPanel = document.querySelector("#login-panel");
+const loginStatus = document.querySelector("#login-status");
+const loginButton = document.querySelector("#login-button");
+const chatPanel = document.querySelector("#chat-panel");
+const logoutButton = document.querySelector("#logout-button");
 const chatbotName = document.querySelector(".chat-header h1");
 const avatar = document.querySelector(".avatar");
 const greeting = document.querySelector(".bot-message p");
@@ -69,6 +75,33 @@ async function loadChatbotInfo() {
     if (info.speechRecognitionEnabled) setupVoiceInput();
   } catch (error) {
     status.textContent = error.message || "Chatbot settings could not be loaded.";
+  }
+}
+
+function showLogin(message = "") {
+  chatPanel.hidden = true;
+  loginPanel.hidden = false;
+  loginStatus.textContent = message;
+  document.querySelector("#username-input").focus();
+}
+
+async function showChat() {
+  loginPanel.hidden = true;
+  chatPanel.hidden = false;
+  await loadChatbotInfo();
+}
+
+async function initializeAuthentication() {
+  try {
+    const response = await fetch("/auth/session");
+    if (response.status === 401) {
+      showLogin();
+      return;
+    }
+    if (!response.ok) throw new Error("Your session could not be checked.");
+    await showChat();
+  } catch (error) {
+    showLogin(error.message || "Your session could not be checked.");
   }
 }
 
@@ -297,7 +330,48 @@ async function stopRecording() {
   }
 }
 
-loadChatbotInfo();
+initializeAuthentication();
+
+loginForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  loginStatus.textContent = "";
+  loginButton.disabled = true;
+
+  const formData = new FormData(loginForm);
+  try {
+    const response = await fetch("/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        username: formData.get("username"),
+        password: formData.get("password")
+      })
+    });
+
+    if (response.status === 401) throw new Error("Invalid username or password.");
+    if (!response.ok) {
+      const result = await response.json();
+      throw new Error(result.error || "Sign-in failed.");
+    }
+
+    loginForm.reset();
+    await showChat();
+  } catch (error) {
+    loginStatus.textContent = error.message || "Sign-in failed. Please try again.";
+  } finally {
+    loginButton.disabled = false;
+  }
+});
+
+logoutButton.addEventListener("click", async () => {
+  try {
+    const response = await fetch("/auth/logout", { method: "POST" });
+    if (!response.ok) throw new Error("Sign-out failed. Please try again.");
+    showLogin();
+  } catch (error) {
+    status.textContent = error.message || "Sign-out failed. Please try again.";
+  }
+});
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -322,6 +396,10 @@ form.addEventListener("submit", async (event) => {
       body: JSON.stringify({ message })
     });
 
+    if (response.status === 401) {
+      showLogin("Your session has expired. Please sign in again.");
+      return;
+    }
     if (!response.ok) {
       const result = await response.json();
       throw new Error(result.error || result.detail || "The message could not be sent.");

@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authentication.Cookies;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.StaticFiles;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -8,6 +10,46 @@ if (maxMessageLength < 1)
 {
     throw new InvalidOperationException("Chatbot:MaxMessageLength must be a positive integer.");
 }
+
+var usersFile = builder.Configuration["Authentication:UsersFile"] ?? "users.json";
+var usersFilePath = Path.GetFullPath(usersFile, builder.Environment.ContentRootPath);
+builder.Services.AddSingleton<IUserCredentialService>(UserCredentialService.Load(usersFilePath));
+builder.Services
+    .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.Cookie.Name = "BuddyChat.Session";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Strict;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        options.ExpireTimeSpan = TimeSpan.FromHours(8);
+        options.SlidingExpiration = true;
+        options.Events.OnRedirectToLogin = context =>
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return Task.CompletedTask;
+        };
+        options.Events.OnRedirectToAccessDenied = context =>
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return Task.CompletedTask;
+        };
+    });
+builder.Services.AddAuthorization();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("login", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+});
 
 var responseMode = string.IsNullOrEmpty(configuredResponseMode) || configuredResponseMode.Equals("Stream", StringComparison.OrdinalIgnoreCase)
     ? "stream"
@@ -24,6 +66,12 @@ builder.Services.AddHttpClient<ChatbotService>((services, client) =>
 
 var app = builder.Build();
 
+app.UseRouting();
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapAuthEndpoints();
+
 app.UseDefaultFiles();
 var contentTypeProvider = new FileExtensionContentTypeProvider();
 contentTypeProvider.Mappings[".onnx"] = "application/octet-stream";
@@ -37,7 +85,8 @@ app.MapGet("/chatbot-info", (IConfiguration configuration) =>
         configuration["Chatbot:Name"] ?? "Chatbot",
         responseMode,
         maxMessageLength,
-        speechRecognitionEnabled)));
+        speechRecognitionEnabled)))
+    .RequireAuthorization();
 
 app.MapPost("/chat", async (ChatRequest request, ChatbotService chatbot, CancellationToken cancellationToken) =>
 {
@@ -74,7 +123,7 @@ app.MapPost("/chat", async (ChatRequest request, ChatbotService chatbot, Cancell
             new { error = "Ollama returned an invalid response. Please try again." },
             statusCode: StatusCodes.Status502BadGateway);
     }
-});
+}).RequireAuthorization();
 
 app.MapPost("/chat/stream", async (
     ChatRequest request,
@@ -131,7 +180,7 @@ app.MapPost("/chat/stream", async (
             StatusCodes.Status502BadGateway,
             cancellationToken);
     }
-});
+}).RequireAuthorization();
 
 app.Run();
 

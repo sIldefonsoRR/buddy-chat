@@ -1,0 +1,24 @@
+@baseUrl = http://localhost:8080
+
+### Sign in and save the session cookie
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "replace-with-username",
+  "password": "replace-with-a-strong-password"
+}
+
+### Check the current session
+GET {{baseUrl}}/auth/session
+
+### Chat (requires a session)
+POST {{baseUrl}}/chat
+Content-Type: application/json
+
+{
+  "message": "Hello"
+}
+
+### Sign out
+POST {{baseUrl}}/auth/logout
