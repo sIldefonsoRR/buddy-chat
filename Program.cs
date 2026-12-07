@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.StaticFiles;
 
 var builder = WebApplication.CreateBuilder(args);
 var configuredResponseMode = builder.Configuration["Chatbot:ResponseMode"]?.Trim();
+var speechRecognitionEnabled = builder.Configuration.GetValue("Chatbot:SpeechRecognitionEnabled", false);
 var maxMessageLength = builder.Configuration.GetValue<int?>("Chatbot:MaxMessageLength") ?? 500;
 if (maxMessageLength < 1)
 {
@@ -35,7 +36,8 @@ app.MapGet("/chatbot-info", (IConfiguration configuration) =>
     Results.Ok(new ChatbotInfo(
         configuration["Chatbot:Name"] ?? "Chatbot",
         responseMode,
-        maxMessageLength)));
+        maxMessageLength,
+        speechRecognitionEnabled)));
 
 app.MapPost("/chat", async (ChatRequest request, ChatbotService chatbot, CancellationToken cancellationToken) =>
 {
@@ -154,4 +156,4 @@ public record ChatRequest(string Message);
 
 public record ChatResponse(string Reply);
 
-public record ChatbotInfo(string Name, string ResponseMode, int MaxMessageLength);
+public record ChatbotInfo(string Name, string ResponseMode, int MaxMessageLength, bool SpeechRecognitionEnabled);

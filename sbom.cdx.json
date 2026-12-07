@@ -4,13 +4,13 @@
   "serialNumber": "urn:uuid:61c4a05a-6b72-461f-ba5e-6352c1d06bac",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-04T15:52:10Z",
+    "timestamp": "2026-12-07T09:57:21Z",
     "component": {
       "type": "application",
       "bom-ref": "chatbot",
       "name": "Project One Chatbot",
       "version": "1.0.0",
-      "description": "ASP.NET Core chatbot with browser-based local Whisper transcription and streamed Ollama replies."
+      "description": "ASP.NET Core chatbot with streamed Ollama replies and optional offline browser Whisper transcription, disabled by default."
     }
   },
   "components": [
@@ -3336,8 +3336,16 @@
       "bom-ref": "whisper-model",
       "name": "onnx-community/whisper-tiny.en",
       "version": "3a6d57ee9c665610614068e8592d8baee0188181",
-      "description": "English Whisper tiny ONNX model, Q4 quantized and bundled for offline browser transcription.",
+      "description": "English Whisper tiny ONNX model, Q4 quantized and bundled for optional offline browser transcription; disabled by default.",
       "properties": [
+        {
+          "name": "feature.configKey",
+          "value": "Chatbot:SpeechRecognitionEnabled"
+        },
+        {
+          "name": "feature.defaultEnabled",
+          "value": "false"
+        },
         {
           "name": "model.runtime",
           "value": "Transformers.js 4.3.2 with ONNX Runtime Web"

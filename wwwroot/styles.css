@@ -153,6 +153,10 @@ body {
   background: #fff;
 }
 
+.chat-form .voice-button[hidden] {
+  display: none;
+}
+
 .chat-form .voice-button:hover {
   background: #f5f4ff;
 }

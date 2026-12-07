@@ -38,14 +38,19 @@ async function loadChatbotInfo() {
     if (!Number.isSafeInteger(info.maxMessageLength) || info.maxMessageLength < 1) {
       throw new Error("Chatbot message limit could not be loaded.");
     }
+    if (typeof info.speechRecognitionEnabled !== "boolean") {
+      throw new Error("Speech recognition settings could not be loaded.");
+    }
     maxMessageLength = info.maxMessageLength;
     input.maxLength = maxMessageLength;
     input.value = input.value.slice(0, maxMessageLength);
+    voiceButton.hidden = !info.speechRecognitionEnabled;
     responseMode = info.responseMode === "once" ? "once" : "stream";
     chatbotName.textContent = name;
     avatar.textContent = [...name][0].toUpperCase();
     greeting.textContent = `Hi! I'm ${name}. How can I help?`;
     document.title = name;
+    if (info.speechRecognitionEnabled) setupVoiceInput();
   } catch (error) {
     status.textContent = error.message || "Chatbot settings could not be loaded.";
   }
@@ -274,7 +279,6 @@ async function stopRecording() {
 }
 
 loadChatbotInfo();
-setupVoiceInput();
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
