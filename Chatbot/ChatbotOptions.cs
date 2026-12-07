@@ -22,6 +22,12 @@ public sealed class OllamaOptions
     public string BaseUrl { get; set; } = "http://localhost:11434";
     public string Model { get; set; } = "qwen2.5:3b";
 
+    /// <summary>
+    /// Longest wait for more data once Ollama has started responding. Resets on every streamed line,
+    /// so it ends replies that stall mid-stream without limiting how long a reply may take overall.
+    /// </summary>
+    public int IdleTimeoutSeconds { get; set; } = 60;
+
     internal bool HasValidBaseUrl =>
         Uri.TryCreate(BaseUrl, UriKind.Absolute, out var uri)
         && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);

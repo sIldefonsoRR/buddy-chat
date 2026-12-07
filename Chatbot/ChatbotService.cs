@@ -25,18 +25,21 @@ public sealed class ChatbotService(
 
     private readonly string _model = ollamaOptions.Value.Model;
     private readonly string _name = chatbotOptions.Value.Name.Trim();
+    private readonly TimeSpan _idleTimeout = TimeSpan.FromSeconds(ollamaOptions.Value.IdleTimeoutSeconds);
 
     public async Task<string> GetReplyAsync(string message, CancellationToken cancellationToken)
     {
         using var request = CreateRequest(message, stream: false);
         using var response = await SendAsync(request, cancellationToken);
-        await using var body = await GuardAsync(() => response.Content.ReadAsStreamAsync(cancellationToken), cancellationToken);
+        using var idle = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        await using var body = await ReadBodyAsync(response.Content.ReadAsStreamAsync, idle, cancellationToken);
 
         JsonDocument document;
         try
         {
-            document = await GuardAsync(
-                () => JsonDocument.ParseAsync(body, cancellationToken: cancellationToken),
+            document = await ReadBodyAsync(
+                token => JsonDocument.ParseAsync(body, cancellationToken: token),
+                idle,
                 cancellationToken);
         }
         catch (JsonException exception)
@@ -62,12 +65,13 @@ public sealed class ChatbotService(
     {
         using var request = CreateRequest(message, stream: true);
         using var response = await SendAsync(request, cancellationToken);
-        await using var body = await GuardAsync(() => response.Content.ReadAsStreamAsync(cancellationToken), cancellationToken);
+        using var idle = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        await using var body = await ReadBodyAsync(response.Content.ReadAsStreamAsync, idle, cancellationToken);
         using var reader = new StreamReader(body, Encoding.UTF8);
 
         var receivedDone = false;
         var receivedContent = false;
-        while (await GuardAsync(async () => await reader.ReadLineAsync(cancellationToken), cancellationToken) is { } line)
+        while (await ReadBodyAsync(async token => await reader.ReadLineAsync(token), idle, cancellationToken) is { } line)
         {
             if (string.IsNullOrWhiteSpace(line))
             {
@@ -127,7 +131,8 @@ public sealed class ChatbotService(
 
         using (response)
         {
-            var detail = await GuardAsync(() => response.Content.ReadAsStringAsync(cancellationToken), cancellationToken);
+            using var idle = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            var detail = await ReadBodyAsync(response.Content.ReadAsStringAsync, idle, cancellationToken);
             logger.LogWarning(
                 "Ollama returned HTTP {StatusCode} for model {Model}: {Detail}",
                 (int)response.StatusCode,
@@ -178,6 +183,29 @@ public sealed class ChatbotService(
         }
 
         return (contentElement.GetString() ?? string.Empty, doneElement.GetBoolean());
+    }
+
+    /// <summary>
+    /// Reads from Ollama's response body, giving up if no data arrives within the idle timeout.
+    /// Each call restarts the timer on <paramref name="idle"/>, so a steady stream never times out.
+    /// </summary>
+    private async Task<T> ReadBodyAsync<T>(
+        Func<CancellationToken, Task<T>> read,
+        CancellationTokenSource idle,
+        CancellationToken cancellationToken)
+    {
+        idle.CancelAfter(_idleTimeout);
+        try
+        {
+            return await GuardAsync(() => read(idle.Token), cancellationToken);
+        }
+        catch (OllamaTimeoutException) when (idle.IsCancellationRequested)
+        {
+            logger.LogWarning(
+                "Ollama sent no data for {IdleTimeoutSeconds} seconds; abandoning the reply.",
+                _idleTimeout.TotalSeconds);
+            throw;
+        }
     }
 
     /// <summary>Maps transport failures to <see cref="OllamaException"/>s; caller cancellation passes through.</summary>
