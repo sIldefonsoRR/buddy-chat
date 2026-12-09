@@ -5,3 +5,8 @@ wwwroot/dist/
 wwwroot/models/
 wwwroot/wasm/
 users.json
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars

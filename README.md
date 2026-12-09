@@ -91,6 +91,45 @@ dotnet run
 
 By default, the app connects to Ollama at `http://localhost:11434`. Override the address or model using `Ollama__BaseUrl` and `Ollama__Model` environment variables. `Ollama:IdleTimeoutSeconds` (default `60`, between 1 and 86400) ends a reply when Ollama sends no new data for that long after it starts responding; the timer resets on every streamed chunk, so long replies that keep streaming are never cut off. The configured message limit is shared by the chat endpoints and browser input.
 
+## Azure Container Apps
+
+Equivalent Bicep and Terraform templates are in [infra/azure/](./infra/azure/). They deploy the public chatbot, internal-only Ollama, Log Analytics, and an Azure Files share to persist Ollama's model. The region defaults to `westeurope`. The templates expect an existing resource group, prebuilt and pushed chatbot/Ollama images, and an existing RBAC-enabled Key Vault secret whose value is the contents of `users.json`. The templates grant the chatbot's managed identity access to that secret and mount it into the container without putting credential contents in the templates.
+
+Build and push both images to a container registry before deployment. The Ollama image must use this repository's `Dockerfile.ollama` so it downloads the configured model and uses the persistent model mount. Public images can be used directly. For a private Azure Container Registry, provide its resource ID and login server so the templates grant the app identities `AcrPull`.
+
+Create or update the Key Vault secret without printing its value:
+
+```sh
+az keyvault secret set --vault-name "<vault-name>" --name users-json --file users.json --output none
+```
+
+Deploy with Bicep from the repository root:
+
+```sh
+az deployment group create \
+  --resource-group "<resource-group>" \
+  --template-file infra/azure/main.bicep \
+  --parameters chatbotImage="<chatbot-image-uri>" \
+               ollamaImage="<ollama-image-uri>" \
+               keyVaultResourceId="<key-vault-resource-id>" \
+               usersJsonSecretUri="<key-vault-secret-uri>"
+```
+
+Or deploy with Terraform:
+
+```sh
+cd infra/azure
+terraform init
+terraform apply \
+  -var="resource_group_name=<resource-group>" \
+  -var="chatbot_image=<chatbot-image-uri>" \
+  -var="ollama_image=<ollama-image-uri>" \
+  -var="key_vault_id=<key-vault-resource-id>" \
+  -var="users_json_secret_uri=<key-vault-secret-uri>"
+```
+
+For a private ACR, additionally pass `containerRegistry` to Bicep as an object with `resourceId` and `server`, or `container_registry` to Terraform with `resource_id` and `server`. Public image URIs need no registry settings. The deployment identity needs permission to create role assignments on the Key Vault and, when supplied, ACR. The chatbot URL is returned as an output. Ollama runs as one 4-vCPU/8-GiB replica and pulls its configured model on startup; allow time for the initial download. This always-on capacity and Azure Files/Log Analytics incur Azure charges. Use **either** Bicep or Terraform for a resource group, not both. Terraform state includes infrastructure secrets such as the storage account key, so use an encrypted, access-controlled remote state backend and keep local state out of version control.
+
 ## Software bill of materials
 
 The project dependency inventory is in [sbom.cdx.json](./sbom.cdx.json) in CycloneDX 1.6 JSON format. `npm run build` regenerates it with `scripts/generate-sbom.mjs` (or run `npm run sbom` on its own after a build). It includes the .NET framework, the full npm dependency tree from `package-lock.json`, declared container images, both language models, and every bundled Whisper and ONNX Runtime file with its size and SHA-256 hash. The output has no timestamp or random serial number, so it only changes when a dependency or bundled file changes; commit it when it does. The image tags are not pinned to digests, so regenerate the SBOM from the built images for a release-specific inventory.
